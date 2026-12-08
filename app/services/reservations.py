@@ -1,7 +1,10 @@
-from app.errors import Conflict
-from app.models import Reservation
-from app.models import ReservationStatus as S
+from sqlalchemy import select
 
+from app.db import transaction
+from app.errors import Conflict, NotFound
+from app.models import ChargingPoint, PointStatus, Reservation, Vehicle
+from app.models import ReservationStatus as S
+from app.selectors import overlapping
 
 ALLOWED_TRANSITIONS = {
     S.CONFIRMED: {S.CANCELLED, S.EXPIRED, S.IN_PROGRESS},
@@ -22,5 +25,64 @@ def change_status(reservation: Reservation, new_status: S) -> None:
 
     reservation.status = new_status
 
+
+
+def create_reservation(db, *, user, vehicle_id,
+                       point_id, start_at, end_at) -> Reservation:
+    with transaction(db):
+        vehicle = db.scalar(
+            select(Vehicle).where(
+                Vehicle.id == vehicle_id,
+                Vehicle.owner_id == user.id
+            )
+        )
+
+        if vehicle is None:
+            raise NotFound("Vehicle not found")
+
+        point = db.scalar(
+            select(ChargingPoint)
+            .where(ChargingPoint.id == point_id)
+            .with_for_update()
+        )
+
+        if point is None:
+            raise NotFound("Charging point not found")
+
+
+        if point.status != PointStatus.AVAILABLE:
+            raise Conflict("Charging point is out of service")
+
+        if vehicle.connector_type != point.connector_type:
+            raise Conflict("Vehicle connector does not match this point")
+
+        if db.scalar(
+            overlapping(start_at, end_at)
+            .where(Reservation.point_id == point.id)
+            .limit(1)
+        ):
+            raise Conflict("This slot is already booked")
+
+        if db.scalar(
+            overlapping(start_at, end_at)
+            .where(Reservation.user_id == user.id)
+            .limit(1)
+        ):
+            raise Conflict("You already have a reservation at this time")
+        
+
+        reservation = Reservation(
+            user_id=user.id,
+            vehicle_id=vehicle.id,
+            point_id=point.id,
+            start_at=start_at,
+            end_at=end_at,
+            status=S.CONFIRMED,
+        )
+
+        db.add(reservation)
+
+    return reservation
+        
 
 
