@@ -1,5 +1,5 @@
 from sqlalchemy import select
-
+from datetime import UTC, datetime
 from app.db import transaction
 from app.errors import Conflict, NotFound
 from app.models import ChargingPoint, PointStatus, Reservation, Vehicle
@@ -84,5 +84,41 @@ def create_reservation(db, *, user, vehicle_id,
 
     return reservation
         
+
+def get_own_reservation_for_update(
+    db, user, reservation_id
+) -> Reservation:
+    reservation = db.scalar(
+        select(Reservation)
+        .where(
+            Reservation.id == reservation_id,
+            Reservation.user_id == user.id
+        )
+        .with_for_update()
+    )
+
+    if reservation is None:
+        raise NotFound("Reservation not found")
+
+    return reservation
+
+
+
+def cancel_reservation(db, *, user, reservation_id) -> Reservation:
+    with transaction(db):
+        reservation = get_own_reservation_for_update(
+            db, user, reservation_id
+        )
+
+        if (
+            reservation.status == S.CONFIRMED
+            and reservation.start_at <= datetime.now(UTC)
+        ):
+            raise Conflict("Cannot cancel after the slot has started")
+
+        change_status(reservation, S.CANCELLED)
+
+    return reservation
+
 
 

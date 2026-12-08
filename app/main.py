@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import auth, vehicles, stations, admin
+from app.routers import auth, vehicles, stations, admin, reservations
 
 app = FastAPI(
     title="Pluggo",
@@ -15,3 +15,4 @@ app.include_router(auth.router)
 app.include_router(vehicles.router)
 app.include_router(stations.router)
 app.include_router(admin.router)
+app.include_router(reservations.router)
