@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from datetime import UTC, datetime, timedelta
 
-from app.models import Connector, Role, PointStatus, StationStatus
+from app.models import Connector, Role, PointStatus, StationStatus, ReservationStatus
 
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, AwareDatetime, model_validator
@@ -138,6 +138,24 @@ class SlotIn(BaseModel):
 class AvailabilityQuery(SlotIn):
     station_id: int
     connector_type: Connector
+
+
+
+class ReservationIn(SlotIn):
+    vehicle_id: int
+    point_id: int
+
+
+class ReservationOut(OrmOut):
+    id: int
+    vehicle_id: int
+    point_id: int
+    point_code: str
+    station_name: str
+    start_at: datetime
+    end_at: datetime
+    status: ReservationStatus
+    created_at: datetime
 
 
 
