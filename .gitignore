@@ -19,3 +19,8 @@ __pycache__/
 
 # Deployment
 .vercel/
+
+
+# Postman local files
+.postman/
+postman/
