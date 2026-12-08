@@ -2,7 +2,7 @@ from sqlalchemy import select
 from datetime import UTC, datetime
 from app.db import transaction
 from app.errors import Conflict, NotFound
-from app.models import ChargingPoint, PointStatus, Reservation, Vehicle
+from app.models import ChargingPoint, PointStatus, Reservation, Vehicle, User, StationStatus
 from app.models import ReservationStatus as S
 from app.selectors import overlapping
 
@@ -30,6 +30,11 @@ def change_status(reservation: Reservation, new_status: S) -> None:
 def create_reservation(db, *, user, vehicle_id,
                        point_id, start_at, end_at) -> Reservation:
     with transaction(db):
+        db.scalar(
+            select(User)
+            .where(User.id == user.id)
+            .with_for_update()
+        )
         vehicle = db.scalar(
             select(Vehicle).where(
                 Vehicle.id == vehicle_id,
@@ -48,6 +53,9 @@ def create_reservation(db, *, user, vehicle_id,
 
         if point is None:
             raise NotFound("Charging point not found")
+
+        if point.station.status != StationStatus.ACTIVE:
+            raise Conflict("Charging station is inactive")
 
 
         if point.status != PointStatus.AVAILABLE:
