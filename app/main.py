@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import auth
+from app.routers import auth, vehicles
 
 app = FastAPI(
     title="Pluggo",
@@ -11,5 +11,5 @@ app = FastAPI(
 def health_check():
     return {"status": "ok"}
 
-
+app.include_router(vehicles.router)
 app.include_router(auth.router)
