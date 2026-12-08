@@ -7,7 +7,8 @@ from sqlalchemy.orm import selectinload
 from app.deps import DB, CurrentUser
 from app.errors import NotFound
 from app.models import Station
-from app.schemas import StationOut, StationPage
+from app.schemas import StationOut, StationPage, AvailabilityQuery, PointOut
+from app.selectors import available_points
 
 
 router = APIRouter(
@@ -80,5 +81,11 @@ def get_station(
 
 
 
-
+@router.get("/availability", response_model=list[PointOut])
+def availability(
+    query: Annotated[AvailabilityQuery, Query()],
+    db: DB,
+    user: CurrentUser
+):
+    return available_points(db, **query.model_dump())
 
