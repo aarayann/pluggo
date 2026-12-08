@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from app.routers import auth
+
 app = FastAPI(
     title="Pluggo",
     description="EV Charging Station Booking API"
@@ -8,3 +10,6 @@ app = FastAPI(
 @app.get("/api/v1/health")
 def health_check():
     return {"status": "ok"}
+
+
+app.include_router(auth.router)
