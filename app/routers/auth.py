@@ -91,3 +91,23 @@ def login(
 def me(user: CurrentUser):
     return user
 
+
+
+@router.post("/refresh", response_model=AccessTokenOut)
+def refresh(data: RefreshIn, db: DB):
+    user_id = decode_token(
+        data.refresh_token,
+        expected_type="refresh"
+    )
+
+    if user_id is None or db.get(User, user_id) is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid refresh token"
+        )
+
+    return AccessTokenOut(
+        access_token=create_access_token(user_id)
+    )
+
+
