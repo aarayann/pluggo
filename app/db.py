@@ -41,3 +41,4 @@ def transaction(db: Session):
     except Exception:
         db.rollback()
         raise
+

@@ -71,3 +71,4 @@ def decode_token(token: str, expected_type: str) -> int | None:
 
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
         return None
+
