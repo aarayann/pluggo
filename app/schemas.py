@@ -1,11 +1,12 @@
+from decimal import Decimal
+
 from datetime import datetime
 
-from app.models import Connector, Role
+from app.models import Connector, Role, PointStatus, StationStatus
 
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.models import Role
 
 
 
@@ -61,3 +62,48 @@ class VehicleOut(OrmOut):
     registration_label: str
     connector_type: Connector
     created_at: datetime
+
+
+
+class PointOut(OrmOut):
+    id: int
+    code: str
+    connector_type: Connector
+    power_kw: Decimal
+    status: PointStatus
+
+
+class StationOut(OrmOut):
+    id: int
+    name: str
+    address: str
+    city: str
+    status: StationStatus
+    points: list[PointOut]
+
+
+class StationPage(BaseModel):
+    items: list[StationOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class StationIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    address: str = Field(min_length=1, max_length=255)
+    city: str = Field(min_length=1, max_length=50)
+
+
+class PointIn(BaseModel):
+    code: str = Field(min_length=1, max_length=20)
+    connector_type: Connector
+    power_kw: Decimal = Field(
+        gt=0, max_digits=6, decimal_places=2
+    )
+
+
+class PointStatusIn(BaseModel):
+    status: PointStatus
+
+
