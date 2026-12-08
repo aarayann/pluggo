@@ -1,14 +1,14 @@
 from decimal import Decimal
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from app.models import Connector, Role, PointStatus, StationStatus
 
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, AwareDatetime, model_validator
 
 
-
+from app.config import settings
 
 class OrmOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -105,5 +105,39 @@ class PointIn(BaseModel):
 
 class PointStatusIn(BaseModel):
     status: PointStatus
+
+
+
+def check_slot(start_at: datetime, end_at: datetime) -> None:
+    if start_at <= datetime.now(UTC):
+        raise ValueError("start_at must be in the future")
+
+    if end_at <= start_at:
+        raise ValueError("end_at must be after start_at")
+
+    minutes = (end_at - start_at) / timedelta(minutes=1)
+
+    if minutes not in settings.allowed_durations_minutes:
+        raise ValueError(
+            f"Duration must be one of "
+            f"{settings.allowed_durations_minutes} minutes"
+        )
+
+
+
+class SlotIn(BaseModel):
+    start_at: AwareDatetime
+    end_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def valid_slot(self):
+        check_slot(self.start_at, self.end_at)
+        return self
+
+
+class AvailabilityQuery(SlotIn):
+    station_id: int
+    connector_type: Connector
+
 
 
