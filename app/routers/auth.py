@@ -84,3 +84,10 @@ def login(
         access_token=create_access_token(user.id),
         refresh_token=create_refresh_token(user.id)
     )
+
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: CurrentUser):
+    return user
+
