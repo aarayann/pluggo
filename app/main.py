@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-
+from fastapi.responses import RedirectResponse
 from app.routers import auth, vehicles, stations, admin, reservations
 
 app = FastAPI(
@@ -11,15 +11,9 @@ app = FastAPI(
 def health_check():
     return {"status": "ok"}
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
-    return {
-        "name": "Pluggo",
-        "description": "EV Charging Reservation API",
-        "docs": "/docs",
-        "status": "online"
-    }
-
+    return RedirectResponse(url="/docs")
 
 app.include_router(auth.router)
 app.include_router(vehicles.router)
